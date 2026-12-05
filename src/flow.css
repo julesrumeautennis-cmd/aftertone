@@ -193,18 +193,12 @@ input[type='radio'],
 input[type='checkbox'] {
   accent-color: var(--red);
 }
-.field-label,
 .person-field > label:first-child,
 .date-format {
   display: grid;
   gap: 7px;
   font-size: 0.88rem;
   font-weight: 650;
-}
-.field-help {
-  font-size: 0.88rem;
-  color: var(--muted);
-  margin: 10px 0;
 }
 .date-format {
   margin: 12px 0;
@@ -215,7 +209,6 @@ input[type='checkbox'] {
   padding-block: 8px;
 }
 .export-guide,
-.preview-mail,
 .thread-choice {
   padding: 13px 15px;
   background: #f2ece3;
@@ -224,7 +217,6 @@ input[type='checkbox'] {
   margin-bottom: 14px;
 }
 .export-guide summary,
-.preview-mail summary,
 .evidence summary {
   cursor: pointer;
   list-style: none;
@@ -253,14 +245,12 @@ input[type='checkbox'] {
   margin: 12px 0;
 }
 .export-guide li,
-.export-guide a,
-.preview-mail p {
+.export-guide a {
   font-size: 0.86rem;
   line-height: 1.5;
   color: var(--muted);
 }
-.export-guide a,
-.resend {
+.export-guide a {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -358,41 +348,6 @@ input[type='checkbox'] {
 .person-field input {
   margin: 0;
 }
-.otp {
-  letter-spacing: 0.35em;
-  font-family: var(--mono);
-  max-width: 200px;
-  font-size: 1.3rem;
-}
-.email-summary {
-  display: flex;
-  justify-content: flex-start;
-  gap: 8px;
-  margin-bottom: 15px;
-  overflow-wrap: anywhere;
-}
-.email-summary > span {
-  min-width: 0;
-}
-.email-summary > button {
-  margin-left: auto;
-}
-.preview-mail summary {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-.preview-mail p {
-  margin: 8px 0;
-}
-.preview-mail > strong {
-  font-family: var(--mono);
-  letter-spacing: 0.2em;
-}
-.resend {
-  margin-top: 10px;
-  font-size: 0.8rem;
-}
 .consent {
   align-items: flex-start;
   margin-top: 20px;
@@ -448,17 +403,9 @@ input[type='checkbox'] {
   background: var(--red);
   animation: slide 1.4s alternate infinite ease-in-out;
 }
-.spin {
-  animation: rotate 1.2s linear infinite;
-}
 @keyframes slide {
   to {
     transform: translateX(160%);
-  }
-}
-@keyframes rotate {
-  to {
-    transform: rotate(360deg);
   }
 }
 @media (max-width: 720px) {

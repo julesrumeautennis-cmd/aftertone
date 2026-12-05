@@ -9,9 +9,7 @@ import {
   Heart,
   HeartCrack,
   Instagram,
-  LoaderCircle,
   LockKeyhole,
-  Mail,
   MessageCircle,
   MessagesSquare,
   Pause,
@@ -22,12 +20,10 @@ import {
 import { Brand, Wave } from './Brand'
 import { Upload } from './Upload'
 import { aliasKey, buildRun } from '../lib/imports'
-import { api, requestReport } from '../lib/client'
+import { requestReport } from '../lib/client'
 import {
-  challengeSchema,
   contexts,
   platforms,
-  sessionSchema,
   type Platform,
   type Profile,
   type Result,
@@ -42,7 +38,6 @@ const steps = [
   'Match names',
   'Identify yourself',
   'Report language',
-  'Verify & read',
 ]
 const contextInfo = [
   { Icon: HeartCrack, desc: 'The relationship has ended.' },
@@ -74,13 +69,7 @@ export function Setup({
     [self, setSelf] = useState<Slot>('a')
   const [names, setNames] = useState({ a: '', b: '' }),
     [language, setLanguage] = useState<Profile['language']>('en-US')
-  const [email, setEmail] = useState(''),
-    [method, setMethod] = useState(''),
-    [preview, setPreview] = useState(''),
-    [code, setCode] = useState(''),
-    [token, setToken] = useState('')
   const [error, setError] = useState(''),
-    [busy, setBusy] = useState(false),
     [working, setWorking] = useState(false),
     [progress, setProgress] = useState(''),
     [consented, setConsented] = useState(false)
@@ -145,52 +134,22 @@ export function Setup({
       language,
     })
   }
-  function toEmail() {
-    try {
-      getRun()
-      move(7)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Check the names and selected messages.')
-    }
-  }
-  async function send() {
-    setError('')
-    setBusy(true)
-    try {
-      const c = await api('code', { email }, challengeSchema)
-      setMethod(c.method)
-      setPreview(c.previewCode || '')
-      setCode('')
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Unable to send a code.')
-    } finally {
-      setBusy(false)
-    }
-  }
   async function generate() {
-    if (!consented) return
+    if (!consented || abort.current) return
     setError('')
-    setBusy(true)
-    let controller: AbortController | undefined
+    const controller = new AbortController()
+    abort.current = controller
     try {
       const run = getRun()
-      let current = token
-      if (!current) {
-        current = (await api('verify', { method, code }, sessionSchema)).token
-        setToken(current)
-      }
-      controller = new AbortController()
-      abort.current = controller
       setProgress('Opening your case.')
       setWorking(true)
-      const result = await requestReport(run, current, controller.signal, setProgress)
+      const result = await requestReport(run, controller.signal, setProgress)
       onResult(run, result)
     } catch (e) {
       setWorking(false)
-      if (!controller?.signal.aborted)
+      if (!controller.signal.aborted)
         setError(e instanceof Error ? e.message : 'The reading failed. Please try again.')
     } finally {
-      setBusy(false)
       abort.current = null
     }
   }
@@ -201,7 +160,6 @@ export function Setup({
     'Who belongs together?',
     'Which one is you?',
     'Choose your English.',
-    'One last thing.',
   ]
   const intro = [
     'Choose the description that fits these messages.',
@@ -210,7 +168,6 @@ export function Setup({
     'Match each name to one of the two people. Exclude anyone else.',
     'Tidy up the names as you’d like them to appear in your report.',
     'Your entire report will be written in English. Pick your preferred spelling.',
-    'Verify your email, then release the selected messages for analysis.',
   ]
   return (
     <div className="flow-page">
@@ -264,16 +221,18 @@ export function Setup({
           ) : (
             <>
               <div className="step-top">
-                <span>Step {step} of 7</span>
+                <span>
+                  Step {step} of {steps.length}
+                </span>
                 {step > 1 && (
-                  <button className="text-button" disabled={busy} onClick={() => move(step - 1)}>
+                  <button className="text-button" onClick={() => move(step - 1)}>
                     <ChevronLeft size={15} />
                     Back
                   </button>
                 )}
               </div>
               <div className="step-rule">
-                <i style={{ width: (step / 7) * 100 + '%' }} />
+                <i style={{ width: (step / steps.length) * 100 + '%' }} />
               </div>
               <h1 ref={focal} tabIndex={-1}>
                 {titles[step - 1]}
@@ -432,126 +391,30 @@ export function Setup({
                       </button>
                     ))}
                   </div>
-                  <button className="button primary step-submit" onClick={toEmail}>
-                    Continue
+                  <label className="consent">
+                    <input
+                      type="checkbox"
+                      checked={consented}
+                      onChange={(e) => setConsented(e.target.checked)}
+                    />
+                    <span>
+                      I have permission to share these messages and agree to send the selected text
+                      to OpenRouter and its model providers for this reading.{' '}
+                      <button type="button" className="inline-button" onClick={privacy}>
+                        Data details
+                      </button>
+                    </span>
+                  </label>
+                  <button
+                    className="button primary step-submit"
+                    disabled={!consented}
+                    onClick={generate}
+                  >
+                    <AudioLines size={17} />
+                    Read my case
                   </button>
                 </>
               )}
-              {step === 7 &&
-                (!method ? (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault()
-                      void send()
-                    }}
-                  >
-                    <label className="field-label">
-                      Email address
-                      <input
-                        required
-                        type="email"
-                        autoComplete="email"
-                        value={email}
-                        maxLength={254}
-                        placeholder="you@example.com"
-                        onChange={(e) => setEmail(e.target.value)}
-                      />
-                    </label>
-                    <button className="button primary step-submit" disabled={busy}>
-                      <Mail size={17} />
-                      {busy ? 'Requesting code…' : 'Get my code'}
-                    </button>
-                  </form>
-                ) : (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault()
-                      void generate()
-                    }}
-                  >
-                    <div className="email-summary">
-                      <Mail size={16} />
-                      <span>{email}</span>
-                      <button
-                        type="button"
-                        className="text-button"
-                        onClick={() => {
-                          setMethod('')
-                          setToken('')
-                          setCode('')
-                          setError('')
-                        }}
-                      >
-                        Change
-                      </button>
-                    </div>
-                    {preview ? (
-                      <details className="preview-mail">
-                        <summary>
-                          <Mail size={16} />
-                          Local preview inbox
-                        </summary>
-                        <p>
-                          On this device, your test code appears here in place of email delivery.
-                        </p>
-                        <strong>{preview}</strong>
-                      </details>
-                    ) : (
-                      <p className="field-help">Enter the six-digit code sent to your inbox.</p>
-                    )}
-                    {!token && (
-                      <>
-                        <label className="field-label">
-                          Verification code
-                          <input
-                            className="otp"
-                            inputMode="numeric"
-                            autoComplete="one-time-code"
-                            pattern="[0-9]{6}"
-                            maxLength={6}
-                            value={code}
-                            onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-                            required
-                            placeholder="000000"
-                          />
-                        </label>
-                        <button
-                          type="button"
-                          className="text-button resend"
-                          onClick={() => void send()}
-                          disabled={busy}
-                        >
-                          Request a new code
-                        </button>
-                      </>
-                    )}
-                    <label className="consent">
-                      <input
-                        type="checkbox"
-                        checked={consented}
-                        onChange={(e) => setConsented(e.target.checked)}
-                      />
-                      <span>
-                        I have permission to share these messages and agree to send the selected
-                        text to OpenRouter and its model providers for this reading.{' '}
-                        <button type="button" className="inline-button" onClick={privacy}>
-                          Data details
-                        </button>
-                      </span>
-                    </label>
-                    <button
-                      className="button primary step-submit"
-                      disabled={busy || (!token && code.length !== 6) || !consented}
-                    >
-                      {busy ? (
-                        <LoaderCircle className="spin" size={17} />
-                      ) : (
-                        <AudioLines size={17} />
-                      )}
-                      Read my case
-                    </button>
-                  </form>
-                ))}
               {error && (
                 <p className="form-error" role="alert">
                   <CircleHelp size={17} />

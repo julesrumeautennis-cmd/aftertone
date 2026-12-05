@@ -116,10 +116,6 @@ export default function App() {
           refreshing the tab clears your reading. You can save a copy with the report’s print
           button.
         </p>
-        <p>
-          Email verification is separate. Your email is never included in the model request. The
-          local preview identifies its test mailbox on the verification screen.
-        </p>
         <div className="dialog-links">
           <a href="https://openrouter.ai/privacy" target="_blank" rel="noreferrer">
             OpenRouter privacy policy
