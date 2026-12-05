@@ -1,8 +1,27 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { isIP } from 'node:net'
 import { z } from 'zod'
-import { emailSchema, verifySchema, runSchema, requestBytes } from '../src/lib/contracts.js'
-import { challenge, verify, authorize, limit, Failure } from './auth.js'
+import { runSchema, requestBytes } from '../src/lib/contracts.js'
+import { claimReportSlot } from './rate-limit.js'
 import { generate, openRouter } from './analysis.js'
+
+class Failure extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message)
+  }
+}
+
+function clientAddress(req: IncomingMessage) {
+  const forwarded = req.headers['x-vercel-forwarded-for']
+  if (process.env.VERCEL === '1' && typeof forwarded === 'string') {
+    const address = forwarded.split(',')[0].trim()
+    if (isIP(address)) return address
+  }
+  return req.socket.remoteAddress || 'unknown'
+}
 
 async function body(req: IncomingMessage) {
   const cap = requestBytes + 4096
@@ -24,7 +43,7 @@ async function body(req: IncomingMessage) {
   }
   return JSON.parse(Buffer.concat(chunks).toString('utf8'))
 }
-export async function handle(req: IncomingMessage, res: ServerResponse, dev = false) {
+export async function handle(req: IncomingMessage, res: ServerResponse) {
   res.setHeader('Cache-Control', 'no-store')
   res.setHeader('X-Content-Type-Options', 'nosniff')
   const json = (status: number, value: unknown) => {
@@ -39,27 +58,11 @@ export async function handle(req: IncomingMessage, res: ServerResponse, dev = fa
     const origin = req.headers.origin
     if (origin && new URL(origin).host !== req.headers.host)
       throw new Failure(403, 'Open Aftertone in the same browser tab.')
-    const local =
-      dev &&
-      ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress || '') &&
-      /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/.test(req.headers.host || '')
-    const cfg = { local, project: process.env.STYTCH_PROJECT_ID, secret: process.env.STYTCH_SECRET }
-    const path = (req.url || '').split('?')[0].replace(/\/$/, '').split('/').pop()
-    if (path === 'code') {
-      const { email } = emailSchema.parse(await body(req))
-      limit('send:' + email.toLowerCase(), 5, 600000)
-      return json(200, await challenge(cfg, email))
-    }
-    if (path === 'verify') {
-      const { method, code } = verifySchema.parse(await body(req))
-      limit('verify:' + method, 8, 600000)
-      return json(200, await verify(cfg, method, code))
-    }
-    if (path !== 'report') throw new Failure(404, 'Unknown endpoint.')
-    const token = (req.headers.authorization || '').replace(/^Bearer /, '')
-    const user = await authorize(cfg, token)
+    if ((req.url || '').split('?')[0].replace(/\/$/, '') !== '/api/report')
+      throw new Failure(404, 'Unknown endpoint.')
     const run = runSchema.parse(await body(req))
-    limit('report:' + user, 8, 3600000)
+    if (!claimReportSlot(clientAddress(req)))
+      throw new Failure(429, 'Too many readings from this connection. Please try again in an hour.')
     const abort = new AbortController()
     res.on('close', () => {
       if (!res.writableEnded) abort.abort()

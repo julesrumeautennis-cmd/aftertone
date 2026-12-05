@@ -19,22 +19,34 @@ try {
   const page = await browser.newPage({ viewport: { width: 1140, height: 850 } })
   page.on('pageerror', (e) => errors.push(e.message))
   let submitted = null
+  const apiPaths = []
   page.on('request', (r) => {
+    if (!r.url().startsWith(url + '/api/')) return
+    apiPaths.push(new URL(r.url()).pathname)
     if (r.url() === url + '/api/report') submitted = r.postDataJSON()
   })
+  // Use real file inputs in both development and the production build.
+  const htmlFixtures = [
+    [
+      'Snapchat',
+      'subpage_Alex.html',
+      '<h1>Chat History with Alex</h1><div><h4>Alex</h4><span>TEXT</span><p>Hi<br>there</p><h6>2026-03-06 09:05:00 UTC</h6></div>',
+    ],
+    [
+      'Instagram',
+      'message_1.html',
+      '<title>Jamie and Alex</title><div class="_a6-g"><div class="_a6-h">Jamie</div><div class="_a6-p"><div><div></div><div>See you soon.</div></div></div><div class="_a6-o">March 6, 2026 9:30 am</div></div>',
+    ],
+  ]
+  for (const [platform, filename, html] of htmlFixtures) {
+    await page.goto(url + '/start')
+    await page.getByRole('button', { name: /Ex-partners/ }).click()
+    await page.getByRole('button', { name: new RegExp(platform) }).click()
+    await page.getByTestId('file-input').setInputFiles(file(filename, html))
+    await page.locator('.selected-files').waitFor()
+    assert.match(await page.locator('.selected-files small').innerText(), /1 messages?$/)
+  }
   await page.goto(url)
-  const htmlChecks = await page.evaluate(async () => {
-    const { parseDocument } = await import('/src/lib/imports.ts')
-    const snap =
-      '<h1>Chat History with Alex</h1><div><h4>Alex</h4><span>TEXT</span><p>Hi<br>there</p><h6>2026-03-06 09:05:00 UTC</h6></div>'
-    const insta =
-      '<title>Jamie and Alex</title><div class="_a6-g"><div class="_a6-h">Jamie</div><div class="_a6-p"><div><div></div><div>See you soon.</div></div></div><div class="_a6-o">March 6, 2026 9:30 am</div></div>'
-    return [
-      parseDocument(snap, 'subpage_Alex.html', 'Snapchat')[0].messages[0].text,
-      parseDocument(insta, 'message_1.html', 'Instagram')[0].messages[0].text,
-    ]
-  })
-  assert.deepEqual(htmlChecks, ['Hi\nthere', 'See you soon.'])
   await page.getByRole('link', { name: 'Read a sample', exact: true }).click()
   assert.match(await page.locator('.verdict-main h1').innerText(), /^No\./)
   assert.match(
@@ -127,16 +139,14 @@ try {
   await page.getByRole('radio', { name: 'This is me' }).first().check()
   await page.getByRole('button', { name: 'Continue', exact: true }).click()
   await page.getByRole('button', { name: 'English (UK)' }).click()
-  await page.getByRole('button', { name: 'Continue', exact: true }).click()
-  await page.getByLabel('Email address').fill('browser-check@example.test')
-  await page.getByRole('button', { name: 'Get my code' }).click()
-  await page.locator('.preview-mail summary').click()
-  const code = await page.locator('.preview-mail strong').innerText()
-  await page.getByLabel('Verification code').fill(code)
+  assert.equal(await page.locator('input[type="email"], [autocomplete="one-time-code"]').count(), 0)
+  assert.equal(await page.getByRole('button', { name: 'Read my case' }).isDisabled(), true)
+  assert.deepEqual(apiPaths, [])
   await page.getByRole('checkbox').check()
   await page.getByRole('button', { name: 'Read my case' }).click()
   await page.waitForURL('**/report', { timeout: 330000 })
   assert.match(await page.locator('.verdict-main h1').innerText(), /^Yes\./)
+  assert.deepEqual(apiPaths, ['/api/report'])
   assert.equal(submitted.messages.length, 10)
   assert.equal(submitted.profile.language, 'en-GB')
   assert.deepEqual([...new Set(submitted.messages.map((m) => m.platform))].sort(), [
@@ -162,7 +172,7 @@ try {
   await page.keyboard.press('Escape')
   assert.deepEqual(errors, [])
   console.log(
-    'PASS · seven-step onboarding, three sources, multipart thread selection, alias mapping, verification, report receipts, research, mobile layout and privacy dialog.',
+    'PASS · six-step onboarding, three sources, multipart thread selection, alias mapping, consent, report receipts, research, mobile layout and privacy dialog.',
   )
   console.log(sources)
 } finally {

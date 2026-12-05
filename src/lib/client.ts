@@ -1,25 +1,13 @@
-import { z } from 'zod'
 import { narrativeRefs, progressSchema, type Run, type Result } from './contracts'
-export async function api<T>(path: string, payload: unknown, schema: z.ZodType<T>): Promise<T> {
-  const r = await fetch('/api/' + path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  })
-  const data = await r.json()
-  if (!r.ok) throw Error(typeof data.error === 'string' ? data.error : 'Request failed. Try again.')
-  return schema.parse(data)
-}
 export async function requestReport(
   run: Run,
-  token: string,
   signal: AbortSignal,
   progress: (message: string) => void,
 ): Promise<Result> {
   const r = await fetch('/api/report', {
     method: 'POST',
     signal,
-    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(run),
   })
   if (!r.ok) {

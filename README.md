@@ -23,7 +23,7 @@ Open [Aftertone](http://127.0.0.1:4826/) or go straight to the [complete fiction
 1. Choose a relationship context and the platform of the first export.
 2. Load the export. Select a conversation when an account archive contains several. Add another platform to combine conversations.
 3. Assign aliases to two people, exclude unrelated names, edit the two display names, and identify yourself.
-4. Select US or UK English, verify the six-digit code, and confirm which text may be sent for analysis.
+4. Select US or UK English, confirm the selected text may be sent for analysis, and start the reading.
 
 | Platform | Supported files | Coverage |
 | --- | --- | --- |
@@ -43,13 +43,11 @@ The writer receives a bounded selection of evidence across the whole period. Eve
 
 The verdict expresses an interpretation of the selected text. Research findings concern groups. The app does not convert them into an individual chance of reunion.
 
-## Email and privacy
+## Privacy
 
-On loopback, the development server provides a clearly labeled **local preview inbox** if a mail provider is absent. A random six-digit code appears there, expires after ten minutes, and is single-use. This mode sends no email.
+Files open in the browser. The reading starts when the visitor confirms permission and selects **Read my case**. Only the selected messages, roles, timestamps, and display names go to the server. Aftertone keeps the conversation and report in memory while the page is open. Refreshing the tab clears the reading. Use **Print report** to save a personal copy with the evidence expanded. OpenRouter and its model providers process submitted text under their own terms. [OpenRouter privacy](https://openrouter.ai/privacy)
 
-For email delivery, configure a [Stytch Consumer](https://stytch.com/docs/api-reference/consumer/api/otp/via-email/login-or-create-user) project with email OTP enabled and set `STYTCH_PROJECT_ID` and `STYTCH_SECRET`. Test-mode projects use Stytch's test endpoint. Hosted report requests require a valid Stytch session. The hosted API always disables the preview mailbox.
-
-Files are opened in the browser. Only selected messages, roles, timestamps, and display names go to the server after confirmation. The email address is never sent to a model. Aftertone does not persist transcripts or reports on disk. Refreshing the tab discards the report. Use **Print report** to save a personal PDF with the evidence expanded. Stytch handles hosted identities and OpenRouter's providers process submitted texts under their own terms. [OpenRouter privacy](https://openrouter.ai/privacy)
+The report endpoint allows eight readings per connection per hour on each running server instance.
 
 ## Verification
 
@@ -57,6 +55,6 @@ Files are opened in the browser. Only selected messages, roles, timestamps, and 
 npm run lint && npm run typecheck && npm test && npm run build
 ```
 
-With the dev server running, `npm run test:browser` checks all three imports, thread selection, alias merging, code entry, consent, report rendering, citations, and the mobile view. Set `EXPECT_LIVE=1` to require successful responses from both default models. The browser fixture uses invented messages. Set `CHROME_BIN` to a Chromium executable, or install the Playwright browser with `npx playwright-core install chromium`.
+With the dev server running, `npm run test:browser` checks all three imports, thread selection, alias merging, consent, report rendering, citations, and the mobile view. Set `EXPECT_LIVE=1` to require successful responses from both default models. The browser fixture uses invented messages. Set `CHROME_BIN` to a Chromium executable, or install the Playwright browser with `npx playwright-core install chromium`.
 
-The project includes Vercel-compatible API routes and SPA rewrites. A hosted installation needs its own server environment for OpenRouter and Stytch. Local secrets, build output, and private conversations are excluded from the public source tree.
+The project includes Vercel-compatible API routes and SPA rewrites. Set the server-only OPENROUTER_API_KEY secret in the Vercel production environment for live readings. Local secrets, build output, and private conversations are excluded from the public source tree.

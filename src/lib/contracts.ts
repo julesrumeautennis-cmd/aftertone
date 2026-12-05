@@ -87,19 +87,6 @@ export const originSchema = z.object({
 })
 export const resultSchema = z.object({ narrative: narrativeSchema, origin: originSchema })
 export type Result = z.infer<typeof resultSchema>
-export const emailSchema = z.object({ email: z.email().max(254) })
-export const verifySchema = z.object({
-  method: z.string().min(1).max(256),
-  code: z.string().regex(/^\d{6}$/),
-})
-export const challengeSchema = z.object({
-  method: z.string().min(1),
-  previewCode: z
-    .string()
-    .regex(/^\d{6}$/)
-    .optional(),
-})
-export const sessionSchema = z.object({ token: z.string().min(1).max(2048) })
 export const progressSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('progress'), message: z.string().max(220) }),
   z.object({ type: z.literal('result'), result: resultSchema }),

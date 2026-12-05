@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { generate, type Complete } from '../server/analysis'
-import { challenge, verify, authorize } from '../server/auth'
+import { claimReportSlot } from '../server/rate-limit'
 import { sampleRun, sampleResult } from '../src/lib/sample'
 import { narrativeRefs, resultSchema, type Run } from '../src/lib/contracts'
 import { statistics } from '../src/lib/stats'
@@ -117,16 +117,11 @@ test('long archives send every message to the reader and invalid batches degrade
   assert.ok(r.origin.batches > 1)
   assert.equal(r.origin.modelBatches, r.origin.batches - 1)
 })
-test('preview codes are single-use and hosted installations require an email provider', async () => {
-  const local = { local: true },
-    mail = await challenge(local, 'preview@example.test')
-  assert.match(mail.previewCode!, /^\d{6}$/)
-  await assert.rejects(verify(local, mail.method, 'xxxxxx'))
-  const session = await verify(local, mail.method, mail.previewCode!)
-  await authorize(local, session.token)
-  await assert.rejects(verify(local, mail.method, mail.previewCode!))
-  await assert.rejects(challenge({ local: false }, 'preview@example.test'), /not been configured/)
-  await assert.rejects(authorize(local, 'made-up-session'))
+test('guest readings respect separate anonymous request windows and recover after an hour', () => {
+  for (let i = 0; i < 8; i++) assert.equal(claimReportSlot('192.0.2.4', 1000), true)
+  assert.equal(claimReportSlot('192.0.2.4', 2000), false)
+  assert.equal(claimReportSlot('192.0.2.5', 2000), true)
+  assert.equal(claimReportSlot('192.0.2.4', 3601000), true)
 })
 test('a persistently invalid chapter falls back without discarding other verified chapters', async () => {
   const result = await generate(sampleRun, {

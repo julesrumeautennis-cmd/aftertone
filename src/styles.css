@@ -148,7 +148,6 @@ h1[tabindex] {
 .icon-button,
 .export-guide summary,
 .evidence summary,
-.email-summary,
 .thread-choice > label {
   display: inline-flex;
   align-items: center;
