@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "functions": { "api/*.ts": { "maxDuration": 300 } },
+  "rewrites": [
+    { "source": "/sample", "destination": "/index.html" },
+    { "source": "/start", "destination": "/index.html" },
+    { "source": "/report", "destination": "/index.html" }
+  ]
+}
