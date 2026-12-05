@@ -104,7 +104,7 @@ export function Report({
     s = statistics(run.messages),
     sample = o.mode === 'sample'
   const source = sample
-    ? 'the Aftertone sample'
+    ? 'Aftertone'
     : o.writer
       ? friendly(o.writer)
       : 'Aftertone’s deterministic rules'
@@ -152,7 +152,7 @@ export function Report({
             <div className="verdict-main">
               <div className="eyebrow">
                 <Radio size={15} />
-                {sample ? 'Fictional sample reading' : 'Your relationship reading'}
+                Will you get back together?
                 <span className="meta-dot">/</span>
                 {run.profile.you} + {run.profile.ex}
               </div>
@@ -160,7 +160,9 @@ export function Report({
                 <strong>{n.call === 'yes' ? 'Yes.' : 'No.'}</strong> <em>{n.headline}</em>
               </h1>
               <p>{n.lead}</p>
-              <span className="verdict-source">Verdict by {source}</span>
+              <span className="verdict-source">
+                {sample ? 'Fictional sample · Written by Aftertone' : 'Verdict by ' + source}
+              </span>
             </div>
             <article className="verdict-receipt">
               <div className="eyebrow">
