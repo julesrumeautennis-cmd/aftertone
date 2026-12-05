@@ -37,6 +37,10 @@ try {
   assert.deepEqual(htmlChecks, ['Hi\nthere', 'See you soon.'])
   await page.getByRole('link', { name: 'Read a sample', exact: true }).click()
   assert.match(await page.locator('.verdict-main h1').innerText(), /^No\./)
+  assert.match(
+    await page.locator('.verdict-main .eyebrow').innerText(),
+    /Will you get back together\?/i,
+  )
   await page.locator('#signals details summary').first().click()
   assert.ok(await page.locator('#signals details[open] blockquote').count())
   await page.getByRole('button', { name: 'Get my verdict' }).click()
